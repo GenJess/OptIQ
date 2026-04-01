@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { IntuitiveOptionsChart, GeneratedContract } from './IntuitiveOptionsChart';
 import { SelectedContractCard } from './SelectedContractCard';
 import { OptionsSearch } from './OptionsSearch';
-import { TrendingUp, TrendingDown, Sparkles, LineChart, RefreshCw } from 'lucide-react';
+import { TrendingUp, TrendingDown, Sparkles, LineChart, RefreshCw, DollarSign, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
@@ -22,6 +22,8 @@ const STOCK_NAMES: Record<string, string> = {
   GOOGL: 'Alphabet Inc.',
 };
 
+const BUDGET_PRESETS = [100, 250, 500, 1000];
+
 export const OptionsViewNew = () => {
   const [symbol, setSymbol] = useState('SPY');
   const [currentPrice, setCurrentPrice] = useState(0);
@@ -32,6 +34,8 @@ export const OptionsViewNew = () => {
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [optionsChainCache, setOptionsChainCache] = useState<Record<string, any>>({});
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [maxBudget, setMaxBudget] = useState<number | null>(null);
+  const [showBudgetFilter, setShowBudgetFilter] = useState(false);
 
   // Fetch real price bars for chart history
   const fetchBars = useCallback(async (sym: string): Promise<{ time: Date; price: number }[]> => {
@@ -281,18 +285,41 @@ export const OptionsViewNew = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="w-full sm:w-72 md:w-80">
-            <OptionsSearch 
-              onSymbolChange={handleSymbolChange} 
+            <OptionsSearch
+              onSymbolChange={handleSymbolChange}
               currentSymbol={symbol}
             />
           </div>
+
+          {/* Budget Filter Toggle */}
+          <button
+            onClick={() => setShowBudgetFilter(!showBudgetFilter)}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all border",
+              maxBudget !== null
+                ? "bg-primary/10 border-primary/30 text-primary"
+                : "bg-secondary/60 border-border/40 text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <DollarSign className="h-3.5 w-3.5" />
+            {maxBudget !== null ? `Budget: $${maxBudget}` : 'Set Budget'}
+            {maxBudget !== null && (
+              <button
+                onClick={(e) => { e.stopPropagation(); setMaxBudget(null); setShowBudgetFilter(false); }}
+                className="ml-1 p-0.5 rounded-full hover:bg-primary/20"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </button>
+
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
             <span>Live</span>
             <span className="text-muted-foreground/60">
               Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
-            <button 
+            <button
               onClick={() => { fetchPrice(symbol); fetchOptionsChain(symbol, currentPrice); }}
               disabled={isLoading}
               className="p-1 hover:bg-secondary rounded"
@@ -301,6 +328,35 @@ export const OptionsViewNew = () => {
             </button>
           </div>
         </div>
+
+        {/* Budget Filter Panel */}
+        {showBudgetFilter && (
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-secondary/40 border border-border/30 animate-in slide-in-from-top-2 duration-200">
+            <span className="text-xs text-muted-foreground shrink-0">Max premium:</span>
+            {BUDGET_PRESETS.map((amount) => (
+              <button
+                key={amount}
+                onClick={() => setMaxBudget(amount)}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-all border",
+                  maxBudget === amount
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-secondary/60 border-border/40 text-muted-foreground hover:text-foreground"
+                )}
+              >
+                ${amount}
+              </button>
+            ))}
+            {maxBudget !== null && (
+              <button
+                onClick={() => { setMaxBudget(null); }}
+                className="px-2 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Ticker Header */}
         <div className="glass-card rounded-2xl p-4 md:p-5">
@@ -354,6 +410,7 @@ export const OptionsViewNew = () => {
           <p className="text-xs md:text-sm text-foreground">
             <span className="font-semibold">Tap the chart</span> where you think the price will go.
             Higher = calls (bullish), lower = puts (bearish). Further right = later expiry.
+            {maxBudget && <span className="text-primary font-medium"> Budget filter active: contracts under ${maxBudget}.</span>}
           </p>
         </div>
 

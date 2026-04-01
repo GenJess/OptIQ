@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { OptionsChart } from './OptionsChart';
 import { OptionsMatrix } from './OptionsMatrix';
 import { OptionsInsights } from './OptionsInsights';
-import { Search, TrendingUp, Zap } from 'lucide-react';
+import { Search, TrendingUp, Zap, DollarSign, Filter, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
@@ -25,6 +25,8 @@ export interface PricePoint {
   time: Date;
 }
 
+const BUDGET_PRESETS = [50, 100, 200, 500, 1000];
+
 export const OptionsView = () => {
   const [ticker, setTicker] = useState('SPY');
   const [currentPrice] = useState(445.20);
@@ -33,6 +35,10 @@ export const OptionsView = () => {
   const [selectedContract, setSelectedContract] = useState<OptionContract | null>(null);
   const [drawnPath, setDrawnPath] = useState<PricePoint[]>([]);
   const [timeframe, setTimeframe] = useState<'1H' | '1D' | '1W' | '1M'>('1D');
+  const [maxBudget, setMaxBudget] = useState<number | null>(null);
+  const [customBudget, setCustomBudget] = useState('');
+  const [showBudgetFilter, setShowBudgetFilter] = useState(false);
+  const [optionType, setOptionType] = useState<'all' | 'call' | 'put'>('all');
 
   // Mock option contracts
   const contracts: OptionContract[] = [
@@ -47,12 +53,61 @@ export const OptionsView = () => {
     { symbol: 'SPY231006C455', strike: 455, expiry: 'OCT 06, 2023', type: 'call', bid: 1.55, ask: 1.65, premium: 1.60, openInterest: 6500, daysToExpiry: 14 },
   ];
 
+  // Budget-first filtering
+  const filteredContracts = useMemo(() => {
+    let filtered = contracts;
+
+    // Filter by option type
+    if (optionType !== 'all') {
+      filtered = filtered.filter(c => c.type === optionType);
+    }
+
+    // Filter by budget (premium * 100 for per-contract cost)
+    if (maxBudget !== null) {
+      filtered = filtered.filter(c => c.premium * 100 <= maxBudget);
+    }
+
+    return filtered;
+  }, [contracts, maxBudget, optionType]);
+
+  const budgetStats = useMemo(() => {
+    if (maxBudget === null) return null;
+    const total = contracts.length;
+    const matching = filteredContracts.length;
+    const cheapest = filteredContracts.length > 0
+      ? filteredContracts.reduce((min, c) => c.premium < min.premium ? c : min, filteredContracts[0])
+      : null;
+    const bestOI = filteredContracts.length > 0
+      ? filteredContracts.reduce((max, c) => c.openInterest > max.openInterest ? c : max, filteredContracts[0])
+      : null;
+    return { total, matching, cheapest, bestOI };
+  }, [contracts, filteredContracts, maxBudget]);
+
   const handlePathUpdate = (path: PricePoint[]) => {
     setDrawnPath(path);
   };
 
   const handleContractSelect = (contract: OptionContract) => {
     setSelectedContract(contract);
+  };
+
+  const handleBudgetPreset = (amount: number) => {
+    setMaxBudget(amount);
+    setCustomBudget('');
+  };
+
+  const handleCustomBudget = (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = parseFloat(customBudget);
+    if (!isNaN(val) && val > 0) {
+      setMaxBudget(val);
+    }
+  };
+
+  const clearBudget = () => {
+    setMaxBudget(null);
+    setCustomBudget('');
+    setShowBudgetFilter(false);
   };
 
   return (
@@ -71,6 +126,46 @@ export const OptionsView = () => {
               className="w-64 bg-secondary/60 border border-border/40 rounded-xl pl-10 pr-4 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
             />
           </div>
+
+          {/* Budget Filter Toggle */}
+          <button
+            onClick={() => setShowBudgetFilter(!showBudgetFilter)}
+            className={cn(
+              "flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all border",
+              maxBudget !== null
+                ? "bg-primary/10 border-primary/30 text-primary"
+                : "bg-secondary/60 border-border/40 text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <DollarSign className="h-4 w-4" />
+            {maxBudget !== null ? `Budget: $${maxBudget}` : 'Set Budget'}
+            {maxBudget !== null && (
+              <button
+                onClick={(e) => { e.stopPropagation(); clearBudget(); }}
+                className="ml-1 p-0.5 rounded-full hover:bg-primary/20"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </button>
+
+          {/* Option Type Filter */}
+          <div className="flex items-center bg-secondary/60 rounded-xl p-0.5 border border-border/40">
+            {(['all', 'call', 'put'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setOptionType(t)}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-all capitalize",
+                  optionType === t
+                    ? t === 'call' ? "bg-success/20 text-success" : t === 'put' ? "bg-destructive/20 text-destructive" : "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {t === 'all' ? 'All' : t === 'call' ? 'Calls' : 'Puts'}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Timeframe Selector */}
@@ -81,8 +176,8 @@ export const OptionsView = () => {
               onClick={() => setTimeframe(tf)}
               className={cn(
                 "px-4 py-2 rounded-lg text-sm font-medium transition-all",
-                timeframe === tf 
-                  ? "bg-primary text-primary-foreground" 
+                timeframe === tf
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -94,6 +189,72 @@ export const OptionsView = () => {
           </button>
         </div>
       </div>
+
+      {/* Budget Filter Panel */}
+      {showBudgetFilter && (
+        <div className="glass-card rounded-2xl p-4 border border-primary/20 animate-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-primary" />
+              <h3 className="font-semibold text-sm text-foreground">Budget-First Filter</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">Max premium per contract (x100)</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {BUDGET_PRESETS.map((amount) => (
+              <button
+                key={amount}
+                onClick={() => handleBudgetPreset(amount)}
+                className={cn(
+                  "px-4 py-2 rounded-xl text-sm font-medium transition-all border",
+                  maxBudget === amount
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-secondary/60 border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/30"
+                )}
+              >
+                ${amount}
+              </button>
+            ))}
+            <form onSubmit={handleCustomBudget} className="flex items-center gap-2">
+              <div className="relative">
+                <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <input
+                  type="number"
+                  value={customBudget}
+                  onChange={(e) => setCustomBudget(e.target.value)}
+                  placeholder="Custom"
+                  className="w-24 bg-secondary/60 border border-border/40 rounded-xl pl-7 pr-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-3 py-2 rounded-xl text-sm font-medium bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20"
+              >
+                Apply
+              </button>
+            </form>
+            {maxBudget !== null && (
+              <button
+                onClick={clearBudget}
+                className="px-3 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground border border-border/40"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          {budgetStats && (
+            <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground">
+              <span>{budgetStats.matching} of {budgetStats.total} contracts match</span>
+              {budgetStats.cheapest && (
+                <span>Cheapest: <span className="text-foreground font-medium">${(budgetStats.cheapest.premium * 100).toFixed(0)}</span> ({budgetStats.cheapest.strike} {budgetStats.cheapest.type})</span>
+              )}
+              {budgetStats.bestOI && (
+                <span>Most liquid: <span className="text-foreground font-medium">{budgetStats.bestOI.strike} {budgetStats.bestOI.type}</span> ({budgetStats.bestOI.openInterest.toLocaleString()} OI)</span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -148,8 +309,8 @@ export const OptionsView = () => {
           />
 
           {/* Options Matrix */}
-          <OptionsMatrix 
-            contracts={contracts}
+          <OptionsMatrix
+            contracts={filteredContracts}
             selectedContract={selectedContract}
             onContractSelect={handleContractSelect}
             currentPrice={currentPrice}

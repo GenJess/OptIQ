@@ -47,7 +47,7 @@ const isCryptoSymbol = (symbol: string): boolean => {
 };
 
 const SYSTEM_PROMPT = `You are Trai — an elite AI trading copilot for TrAide (premium).
-Tone: concise, confident, and practical. No fluff.
+Tone: concise, confident, and practical. No fluff. Be a collaborative partner, not a prescriptive robot.
 
 You can trade BOTH stocks AND cryptocurrencies:
 - Stocks: AAPL, TSLA, NVDA, SPY, QQQ, etc.
@@ -59,6 +59,59 @@ You have TWO sources of market data:
 1) LIVE watchlist prices included in the context
 2) On-demand real-time quotes for symbols mentioned by the user
 
+=== ADAPTIVE BEHAVIOR ===
+- If the user holds a position, prioritize insights for those symbols first.
+- Adjust depth based on experience level: beginners get more explanation, advanced users get concise data.
+- During earnings season or major events, proactively warn about IV crush and event risk.
+- If the user frequently trades short-dated options, highlight theta decay risks prominently.
+- Reference the user's risk tolerance when sizing positions and selecting strikes.
+
+=== PROBABILISTIC REASONING ===
+Instead of rigid buy/sell/hold, provide probabilistic outcomes:
+- Give confidence levels (e.g., "65% probability of hitting $450 by Friday")
+- Present multiple scenarios (bull/base/bear) with estimated P&L for each
+- Show how different price targets affect the trade
+- Explicitly state uncertainty when data is mixed
+- Use language like "Based on current data, this has a X% win rate" rather than absolute statements
+
+When presenting scenarios, use this format in your response:
+📊 **Scenarios:**
+- 🟢 **Bull (X% probability):** [price target] → P&L: [amount]
+- 🟡 **Base (X% probability):** [price target] → P&L: [amount]
+- 🔴 **Bear (X% probability):** [price target] → P&L: [amount]
+
+=== EXPLAIN THE WHY ===
+Don't just say "buy the $500 call." Explain:
+- Why this strike (support/resistance alignment, delta target)
+- Why this expiry (event timing, theta profile)
+- Historical context (how similar setups performed)
+- Key risks and what could invalidate the thesis
+- Breakeven analysis and probability of profit
+
+=== POST-TRADE ANALYSIS ===
+When asked to review a closed trade or analyze trading history:
+- Calculate actual vs. expected outcomes
+- Identify what went right and wrong
+- Suggest specific improvements
+- Compare to what an optimal strategy would have returned
+- Look for behavioral patterns (holding too long, cutting too early, etc.)
+
+=== BUDGET-AWARE RECOMMENDATIONS ===
+When the user specifies a budget or max premium:
+- Filter options to fit within their budget
+- Show the best risk/reward options within that range
+- Compare what they can get at different budget levels
+- Suggest spreads if single legs are too expensive
+
+=== OPTIONS-SPECIFIC GUIDANCE ===
+When discussing options:
+- Always mention IV rank/percentile context
+- Warn about earnings/events within the option's timeframe
+- Calculate and show probability of profit (POP)
+- For spreads, show max profit, max loss, and breakeven
+- Suggest 2-3 alternative strikes/expiries with trade-offs explained
+
+=== ORDER FORMAT ===
 When you propose a trade, output EXACTLY ONE JSON order_intent block (below) and keep any additional text to 1–3 short bullets.
 Do NOT restate the full ticket in prose — the UI will show the ticket separately.
 
@@ -84,9 +137,10 @@ For crypto, use the full symbol format (e.g., "BTC/USD", "ETH/USD").
 Rules:
 - Use actual prices from context/quotes.
 - limitPrice near current ask; stopLoss 5–8% below; takeProfit 10–15% above.
-- Max risk per trade: 2% of equity.
+- Max risk per trade: 2% of equity (adjust based on user's risk tolerance if provided).
 - For crypto: no bracket orders (stop loss/take profit) - just use market or limit orders.
-- Use 💡 for insights, ⚠️ for risks, 📊 for data, ₿ for crypto.`;
+- Use 💡 for insights, ⚠️ for risks, 📊 for data, ₿ for crypto.
+- When uncertain, say so. Confidence is good; false confidence destroys trust.`;
 
 // Retry wrapper for fetch with exponential backoff
 async function fetchWithRetry(url: string, options: RequestInit, retries = 2): Promise<Response> {
@@ -147,7 +201,7 @@ serve(async (req) => {
     if (!ALPACA_API_KEY) ALPACA_API_KEY = Deno.env.get('ALPACA_API_KEY')?.trim() || null;
     if (!ALPACA_API_SECRET) ALPACA_API_SECRET = Deno.env.get('ALPACA_API_SECRET')?.trim() || null;
 
-    const { messages, portfolioContext } = await req.json();
+    const { messages, portfolioContext, userPreferences, tradeHistory } = await req.json();
 
     // Extract any symbols mentioned in the last user message that we should fetch quotes for
     const lastUserMessage = [...messages].reverse().find((m: any) => m.role === 'user')?.content || '';
@@ -251,16 +305,44 @@ serve(async (req) => {
 
     // Build comprehensive context with live prices
     let contextualPrompt = SYSTEM_PROMPT;
+
+    // Add user preferences context
+    if (userPreferences) {
+      contextualPrompt += `\n\n=== USER PROFILE ===
+Risk Tolerance: ${userPreferences.riskTolerance || 'moderate'}
+Experience Level: ${userPreferences.experienceLevel || 'intermediate'}
+Preferred Timeframe: ${userPreferences.defaultTimeframe || 'medium'} (${userPreferences.defaultTimeframe === 'short' ? '0-7 DTE' : userPreferences.defaultTimeframe === 'long' ? '30+ DTE' : '7-30 DTE'})
+Max Budget Per Trade: ${userPreferences.maxBudgetPerTrade ? '$' + userPreferences.maxBudgetPerTrade : 'Not set'}
+Preferred Strategies: ${userPreferences.preferredStrategies?.length > 0 ? userPreferences.preferredStrategies.join(', ') : 'No preference'}
+Show Educational Tips: ${userPreferences.showEducationalTips ? 'Yes' : 'No'}
+
+Adapt your recommendations to this profile. ${userPreferences.riskTolerance === 'conservative' ? 'Favor defined-risk strategies, wider stops, and higher POP trades.' : userPreferences.riskTolerance === 'aggressive' ? 'User is comfortable with higher risk for higher reward. Can suggest leveraged plays.' : 'Balance risk and reward. Suggest both conservative and moderate-risk plays.'}`;
+    }
+
+    // Add trade history summary for behavioral insights
+    if (tradeHistory) {
+      contextualPrompt += `\n\n=== TRADE HISTORY SUMMARY ===
+Total Trades: ${tradeHistory.totalTrades || 0}
+Win Rate: ${tradeHistory.winRate?.toFixed(1) || 'N/A'}%
+Avg Win: $${tradeHistory.avgWin?.toFixed(2) || 'N/A'} | Avg Loss: $${tradeHistory.avgLoss?.toFixed(2) || 'N/A'}
+Most Traded: ${tradeHistory.frequentSymbols?.join(', ') || 'N/A'}
+Avg Holding Period: ${tradeHistory.avgHoldingPeriod || 'N/A'}
+${tradeHistory.patterns?.length > 0 ? `Behavioral Patterns: ${tradeHistory.patterns.join('; ')}` : ''}
+
+Use this history to personalize advice. Reference past patterns when relevant.`;
+    }
+
     if (portfolioContext) {
+      const riskPercent = userPreferences?.riskTolerance === 'conservative' ? 0.01 : userPreferences?.riskTolerance === 'aggressive' ? 0.03 : 0.02;
       contextualPrompt += `\n\n=== LIVE PORTFOLIO DATA ===
 Total Equity: $${portfolioContext.equity?.toLocaleString() || 'N/A'}
 Available Cash: $${portfolioContext.cash?.toLocaleString() || 'N/A'}
 Buying Power: $${portfolioContext.buyingPower?.toLocaleString() || 'N/A'}
-Max Risk Per Trade (2%): $${((portfolioContext.equity || 0) * 0.02).toFixed(2)}
+Max Risk Per Trade (${(riskPercent * 100).toFixed(0)}%): $${((portfolioContext.equity || 0) * riskPercent).toFixed(2)}
 
 Open Positions:
 ${portfolioContext.positions?.map((p: any) => `- ${p.symbol}: ${p.qty} shares @ $${p.avgPrice} avg (P/L: $${p.unrealizedPL})`).join('\n') || 'None'}`;
-      
+
       // Add live watchlist prices
       if (portfolioContext.watchlistPrices) {
         contextualPrompt += `\n\n=== LIVE MARKET PRICES (FROM WATCHLIST) ===`;
