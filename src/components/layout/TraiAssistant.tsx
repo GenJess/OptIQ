@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Sparkles, 
-  Send, 
-  X, 
+import {
+  Sparkles,
+  Send,
+  X,
   ChevronRight,
   Bot,
   User,
@@ -16,14 +16,20 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
-  Settings
+  Settings,
+  BarChart3,
+  History,
+  Shield,
+  DollarSign,
+  BookOpen
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChatMessage, Stock, OrderIntent, Position } from '@/types/trading';
+import { ChatMessage, Stock, OrderIntent, Position, UserPreferences } from '@/types/trading';
 import { AIMessageRenderer } from '@/components/trading/widgets/AIMessageRenderer';
 import { TradeTicketWidget } from '@/components/trading/widgets/TradeTicketWidget';
+import { TraiPreferencesPanel } from '@/components/trading/widgets/TraiPreferencesPanel';
 
 type TabType = 'dashboard' | 'watchlist' | 'portfolio' | 'options' | 'history' | 'chat' | 'floor';
 
@@ -292,13 +298,16 @@ interface TraiAssistantProps {
   onNavigate: (tab: TabType, symbol?: string) => void;
   isFullPage?: boolean;
   isSidebar?: boolean;
+  userPreferences?: UserPreferences;
+  onUpdatePreferences?: (updates: Partial<UserPreferences>) => void;
 }
 
 export const TraiAssistant = ({
   messages, pendingOrder, watchlist, positions, isLoading,
   currentTab, currentSymbol, orderStatus,
   onSendMessage, onConfirmOrder, onCancelOrder, onNavigate,
-  isFullPage = false, isSidebar = false
+  isFullPage = false, isSidebar = false,
+  userPreferences, onUpdatePreferences
 }: TraiAssistantProps) => {
   const [expansionState, setExpansionState] = useState<'collapsed' | 'half' | 'full'>('collapsed');
   const [isMinimized, setIsMinimized] = useState(false);
@@ -306,6 +315,7 @@ export const TraiAssistant = ({
   const [input, setInput] = useState('');
   const [showConfirmAnimation, setShowConfirmAnimation] = useState(false);
   const [previewAction, setPreviewAction] = useState<string | null>(null);
+  const [showPreferences, setShowPreferences] = useState(false);
   const chatInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
@@ -322,45 +332,47 @@ export const TraiAssistant = ({
     switch (currentTab) {
       case 'dashboard':
         base.push(
-          { label: "What's moving?", action: "What's moving in the market today?", icon: TrendingUp, variant: 'primary' },
-          { label: 'Portfolio review', action: 'Review my portfolio performance', icon: PieChart, variant: 'success' },
-          { label: 'Find options', action: 'Find me some good options plays', icon: Layers, variant: 'warning' }
+          { label: "What's moving?", action: "What's moving in the market today? Give me a market pulse with scenarios for SPY this week.", icon: TrendingUp, variant: 'primary' },
+          { label: 'Portfolio review', action: 'Review my portfolio performance. Show me scenarios for my positions and suggest adjustments based on my risk tolerance.', icon: PieChart, variant: 'success' },
+          { label: 'Find options', action: 'Find me some good options plays within my budget. Show probability of profit and multiple scenarios for each suggestion.', icon: Layers, variant: 'warning' }
         );
         break;
       case 'watchlist':
         base.push(
-          { label: 'Top gainers', action: 'Show me the top gainers from my watchlist', icon: TrendingUp, variant: 'success' },
-          { label: 'Risk analysis', action: 'Analyze the risk in my watchlist', icon: Eye, variant: 'warning' }
+          { label: 'Top gainers', action: 'Show me the top gainers from my watchlist with analysis on whether the momentum is likely to continue.', icon: TrendingUp, variant: 'success' },
+          { label: 'Risk analysis', action: 'Analyze the risk in my watchlist. Show me which positions have the highest risk and suggest hedging strategies.', icon: Eye, variant: 'warning' },
+          { label: 'Earnings alert', action: 'Do any of my watchlist stocks have upcoming earnings? How should I position?', icon: AlertCircle, variant: 'primary' }
         );
         break;
       case 'portfolio':
         if (positions.length > 0) {
-          base.push({ label: `Analyze ${positions[0].symbol}`, action: `Analyze my ${positions[0].symbol} position`, icon: Eye, variant: 'primary' });
+          base.push({ label: `Analyze ${positions[0].symbol}`, action: `Analyze my ${positions[0].symbol} position with bull/base/bear scenarios and probability of each. Should I hold, trim, or add?`, icon: Eye, variant: 'primary' });
         }
         base.push(
-          { label: 'Rebalance tips', action: 'Should I rebalance my portfolio?', icon: PieChart, variant: 'success' },
-          { label: 'Exit strategies', action: 'What are my best exit strategies?', icon: TrendingUp, variant: 'warning' }
+          { label: 'Rebalance tips', action: 'Should I rebalance my portfolio? Show me the optimal allocation vs. my current one.', icon: PieChart, variant: 'success' },
+          { label: 'Exit strategies', action: 'What are my best exit strategies for each position? Show me target prices and stop levels.', icon: TrendingUp, variant: 'warning' }
         );
         break;
       case 'options':
         if (currentSymbol) {
           base.push(
-            { label: `${currentSymbol} analysis`, action: `Analyze options for ${currentSymbol}`, icon: Layers, variant: 'primary' },
-            { label: 'Best strikes', action: `What strike prices look good for ${currentSymbol}?`, icon: TrendingUp, variant: 'success' }
+            { label: `${currentSymbol} analysis`, action: `Analyze options for ${currentSymbol}. Show me the best strikes with probability of profit, and compare 2-3 strategies with scenarios.`, icon: Layers, variant: 'primary' },
+            { label: 'Best strikes', action: `What strike prices look good for ${currentSymbol}? Show me a comparison table of different strikes with their Greeks, POP, and max profit/loss.`, icon: TrendingUp, variant: 'success' }
           );
         }
-        base.push({ label: 'IV insights', action: 'Where is implied volatility high right now?', icon: Eye, variant: 'warning' });
+        base.push({ label: 'IV insights', action: 'Where is implied volatility high right now? Show me the best premium selling opportunities.', icon: Eye, variant: 'warning' });
         break;
       case 'history':
         base.push(
-          { label: 'Trade analysis', action: 'Analyze my recent trading patterns', icon: Eye, variant: 'primary' },
-          { label: 'P&L breakdown', action: 'Break down my profit and losses', icon: PieChart, variant: 'success' }
+          { label: 'Trade review', action: 'Review my recent trades. Analyze my win rate, average P&L, and identify patterns in my trading behavior. What should I improve?', icon: BarChart3, variant: 'primary' },
+          { label: 'P&L breakdown', action: 'Break down my profit and losses by symbol. Show which trades worked and which didn\'t, with lessons learned.', icon: PieChart, variant: 'success' },
+          { label: 'Pattern check', action: 'Analyze my trading patterns. Am I holding winners too long? Cutting losses too early? What behavioral improvements can I make?', icon: History, variant: 'warning' }
         );
         break;
       default:
         base.push(
-          { label: 'Market pulse', action: 'Give me a quick market pulse', icon: TrendingUp, variant: 'primary' },
-          { label: 'Trade ideas', action: 'What are some trade ideas for today?', icon: Sparkles, variant: 'success' }
+          { label: 'Market pulse', action: 'Give me a quick market pulse with bull/base/bear scenarios for the major indices this week.', icon: TrendingUp, variant: 'primary' },
+          { label: 'Trade ideas', action: 'What are some high-probability trade ideas for today? Show me scenarios and probability of profit for each.', icon: Sparkles, variant: 'success' }
         );
     }
     return base.slice(0, 3);
@@ -469,6 +481,18 @@ export const TraiAssistant = ({
           </div>
           <div className="flex items-center gap-1">
             <OrderStatusBadge pendingOrder={pendingOrder} orderStatus={orderStatus} />
+            {userPreferences && onUpdatePreferences && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn("h-7 w-7 text-muted-foreground hover:text-foreground", showPreferences && "text-primary")}
+                onClick={() => setShowPreferences(!showPreferences)}
+                title="Trai Preferences"
+                aria-label="Trai Preferences"
+              >
+                <Settings className="h-4 w-4" />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -481,6 +505,16 @@ export const TraiAssistant = ({
             </Button>
           </div>
         </div>
+
+        {showPreferences && userPreferences && onUpdatePreferences && (
+          <div className="shrink-0 border-b border-border/30">
+            <TraiPreferencesPanel
+              preferences={userPreferences}
+              onUpdate={onUpdatePreferences}
+              onClose={() => setShowPreferences(false)}
+            />
+          </div>
+        )}
 
         {pendingOrder && (
           <div className="p-2 bg-warning/10 border-b border-warning/30 flex items-center gap-2 shrink-0">

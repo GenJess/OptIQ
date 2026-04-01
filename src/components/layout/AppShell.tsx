@@ -36,6 +36,8 @@ export const AppShell = () => {
     isLoading,
     activities,
     isLoadingActivities,
+    userPreferences,
+    updateUserPreferences,
     sendMessage,
     confirmOrder,
     cancelOrder,
@@ -182,6 +184,8 @@ export const AppShell = () => {
               onCancelOrder={cancelOrder}
               onNavigate={handleNavigate}
               isFullPage={true}
+              userPreferences={userPreferences}
+              onUpdatePreferences={updateUserPreferences}
             />
           )}
         </main>
@@ -204,6 +208,8 @@ export const AppShell = () => {
             onCancelOrder={cancelOrder}
             onNavigate={handleNavigate}
             isSidebar={true}
+            userPreferences={userPreferences}
+            onUpdatePreferences={updateUserPreferences}
           />
         </div>
       )}
@@ -224,6 +230,8 @@ export const AppShell = () => {
             onConfirmOrder={confirmOrder}
             onCancelOrder={cancelOrder}
             onNavigate={handleNavigate}
+            userPreferences={userPreferences}
+            onUpdatePreferences={updateUserPreferences}
           />
         </div>
       )}

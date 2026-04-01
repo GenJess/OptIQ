@@ -1,5 +1,24 @@
 export type AssetType = 'stock' | 'crypto';
 
+export type RiskTolerance = 'conservative' | 'moderate' | 'aggressive';
+
+export interface UserPreferences {
+  riskTolerance: RiskTolerance;
+  defaultTimeframe: 'short' | 'medium' | 'long'; // short = 0-7 DTE, medium = 7-30, long = 30+
+  maxBudgetPerTrade?: number; // max premium/cost per trade
+  preferredStrategies: string[]; // e.g., ['debit_spread', 'covered_call', 'long_call']
+  experienceLevel: 'beginner' | 'intermediate' | 'advanced';
+  showEducationalTips: boolean;
+}
+
+export const DEFAULT_USER_PREFERENCES: UserPreferences = {
+  riskTolerance: 'moderate',
+  defaultTimeframe: 'medium',
+  preferredStrategies: [],
+  experienceLevel: 'intermediate',
+  showEducationalTips: true,
+};
+
 export interface Stock {
   symbol: string;
   name: string;
@@ -44,6 +63,32 @@ export interface ChatMessage {
   content: string;
   timestamp: Date;
   orderIntent?: OrderIntent;
+  metadata?: MessageMetadata;
+}
+
+export interface MessageMetadata {
+  confidence?: number; // 0-100 confidence in recommendation
+  scenarios?: ScenarioOutcome[];
+  tradeReview?: TradeReview;
+}
+
+export interface ScenarioOutcome {
+  label: string; // e.g., "Bull Case", "Bear Case", "Base Case"
+  probability: number; // 0-100
+  priceTarget: number;
+  pnl: number;
+  description: string;
+}
+
+export interface TradeReview {
+  symbol: string;
+  entryPrice: number;
+  exitPrice: number;
+  pnl: number;
+  pnlPercent: number;
+  holdingPeriod: string;
+  lessonsLearned: string[];
+  rating: 'excellent' | 'good' | 'neutral' | 'poor';
 }
 
 export interface OrderIntent {
@@ -64,6 +109,18 @@ export interface Portfolio {
   dayPLPercent: number;
   totalPL: number;
   totalPLPercent: number;
+}
+
+export interface TradeHistorySummary {
+  totalTrades: number;
+  winRate: number;
+  avgWin: number;
+  avgLoss: number;
+  bestTrade: { symbol: string; pnl: number };
+  worstTrade: { symbol: string; pnl: number };
+  frequentSymbols: string[];
+  avgHoldingPeriod: string;
+  patterns: string[]; // e.g., "Tends to hold winners too long"
 }
 
 export interface Activity {

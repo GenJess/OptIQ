@@ -1,5 +1,5 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { Stock, Position, Order, ChatMessage, Portfolio, OrderIntent, Activity, AssetType } from '@/types/trading';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { Stock, Position, Order, ChatMessage, Portfolio, OrderIntent, Activity, AssetType, UserPreferences, DEFAULT_USER_PREFERENCES, TradeHistorySummary } from '@/types/trading';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -78,11 +78,19 @@ export const useTradingState = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [isLoadingActivities, setIsLoadingActivities] = useState(false);
+  const [userPreferences, setUserPreferences] = useState<UserPreferences>(() => {
+    try {
+      const saved = localStorage.getItem('trai_user_preferences');
+      return saved ? { ...DEFAULT_USER_PREFERENCES, ...JSON.parse(saved) } : DEFAULT_USER_PREFERENCES;
+    } catch {
+      return DEFAULT_USER_PREFERENCES;
+    }
+  });
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: generateId(),
       role: 'assistant',
-      content: "Hey! I'm Trai, your AI trading companion. I can help you trade both stocks AND crypto — just ask about AAPL, TSLA, Bitcoin, Ethereum, or any other asset. I'll fetch real-time prices and help you build smart orders. What's on your mind?",
+      content: "Hey! I'm Trai, your AI trading companion. I can help you trade both stocks AND crypto — just ask about AAPL, TSLA, Bitcoin, Ethereum, or any other asset. I'll fetch real-time prices and help you build smart orders.\n\n💡 I adapt to your style — tell me your risk tolerance or budget, and I'll tailor my suggestions. Try asking:\n- \"What's the safest way to play NVDA earnings?\"\n- \"Show me bullish options under $200\"\n- \"Review my recent trades\"",
       timestamp: new Date(),
     },
   ]);
@@ -91,6 +99,74 @@ export const useTradingState = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [quickTradeEnabled, setQuickTradeEnabled] = useState(false);
   const conversationHistory = useRef<Array<{ role: string; content: string }>>([]);
+
+  // Persist user preferences
+  const updateUserPreferences = useCallback((updates: Partial<UserPreferences>) => {
+    setUserPreferences(prev => {
+      const next = { ...prev, ...updates };
+      localStorage.setItem('trai_user_preferences', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  // Analyze trade history from activities to build behavioral profile
+  const tradeHistorySummary = useMemo((): TradeHistorySummary | null => {
+    const fills = activities.filter(a => a.activity_type === 'FILL' && a.symbol && a.price && a.qty);
+    if (fills.length < 2) return null;
+
+    // Group by symbol to calculate P&L per round trip
+    const symbolCounts: Record<string, number> = {};
+    const pnls: number[] = [];
+    let wins = 0;
+
+    // Simple P&L estimation from fills
+    const buyFills = fills.filter(a => a.side === 'buy');
+    const sellFills = fills.filter(a => a.side === 'sell');
+
+    fills.forEach(f => {
+      if (f.symbol) symbolCounts[f.symbol] = (symbolCounts[f.symbol] || 0) + 1;
+    });
+
+    // Estimate from net_amount if available
+    sellFills.forEach(sell => {
+      const matchingBuy = buyFills.find(b => b.symbol === sell.symbol);
+      if (matchingBuy && sell.price && matchingBuy.price) {
+        const pnl = (parseFloat(sell.price) - parseFloat(matchingBuy.price)) * parseFloat(sell.qty || '1');
+        pnls.push(pnl);
+        if (pnl > 0) wins++;
+      }
+    });
+
+    const winPnls = pnls.filter(p => p > 0);
+    const lossPnls = pnls.filter(p => p < 0);
+
+    const frequentSymbols = Object.entries(symbolCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([sym]) => sym);
+
+    // Detect behavioral patterns
+    const patterns: string[] = [];
+    if (winPnls.length > 0 && lossPnls.length > 0) {
+      const avgWin = winPnls.reduce((s, v) => s + v, 0) / winPnls.length;
+      const avgLoss = Math.abs(lossPnls.reduce((s, v) => s + v, 0) / lossPnls.length);
+      if (avgLoss > avgWin * 1.5) patterns.push('Tends to let losses run longer than winners');
+      if (avgWin > avgLoss * 2) patterns.push('Good at letting winners run');
+    }
+    if (frequentSymbols.length <= 2 && fills.length > 10) patterns.push('Concentrated in few symbols — consider diversifying');
+
+    return {
+      totalTrades: fills.length,
+      winRate: pnls.length > 0 ? (wins / pnls.length) * 100 : 0,
+      avgWin: winPnls.length > 0 ? winPnls.reduce((s, v) => s + v, 0) / winPnls.length : 0,
+      avgLoss: lossPnls.length > 0 ? Math.abs(lossPnls.reduce((s, v) => s + v, 0) / lossPnls.length) : 0,
+      bestTrade: pnls.length > 0 ? { symbol: frequentSymbols[0] || 'N/A', pnl: Math.max(...pnls) } : { symbol: 'N/A', pnl: 0 },
+      worstTrade: pnls.length > 0 ? { symbol: frequentSymbols[0] || 'N/A', pnl: Math.min(...pnls) } : { symbol: 'N/A', pnl: 0 },
+      frequentSymbols,
+      avgHoldingPeriod: 'N/A', // Would need timestamp analysis
+      patterns,
+    };
+  }, [activities]);
 
   // Fetch account data from Alpaca
   const fetchAccountData = useCallback(async () => {
@@ -325,11 +401,17 @@ export const useTradingState = () => {
             portfolioContext: {
               equity: portfolio.equity,
               cash: portfolio.cash,
+              buyingPower: portfolio.buyingPower,
+              dayPL: portfolio.dayPL,
+              dayPLPercent: portfolio.dayPLPercent,
               positions: positions.map((p) => ({
                 symbol: p.symbol,
                 qty: p.qty,
                 avgPrice: p.avgPrice,
                 unrealizedPL: p.unrealizedPL,
+                unrealizedPLPercent: p.unrealizedPLPercent,
+                currentPrice: p.currentPrice,
+                marketValue: p.marketValue,
               })),
               watchlistPrices: watchlist.reduce((acc, stock) => {
                 if (stock.price > 0) {
@@ -345,6 +427,15 @@ export const useTradingState = () => {
                 return acc;
               }, {} as Record<string, any>),
             },
+            userPreferences: {
+              riskTolerance: userPreferences.riskTolerance,
+              experienceLevel: userPreferences.experienceLevel,
+              defaultTimeframe: userPreferences.defaultTimeframe,
+              maxBudgetPerTrade: userPreferences.maxBudgetPerTrade,
+              preferredStrategies: userPreferences.preferredStrategies,
+              showEducationalTips: userPreferences.showEducationalTips,
+            },
+            tradeHistory: tradeHistorySummary,
           }),
         }
       );
@@ -418,7 +509,7 @@ export const useTradingState = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [portfolio, positions, watchlist, parseAIOrderIntent]);
+  }, [portfolio, positions, watchlist, parseAIOrderIntent, userPreferences, tradeHistorySummary]);
 
   // Send message
   const sendMessage = useCallback(
@@ -685,6 +776,9 @@ export const useTradingState = () => {
     isLoadingActivities,
     quickTradeEnabled,
     setQuickTradeEnabled,
+    userPreferences,
+    updateUserPreferences,
+    tradeHistorySummary,
     sendMessage,
     confirmOrder,
     cancelOrder,
