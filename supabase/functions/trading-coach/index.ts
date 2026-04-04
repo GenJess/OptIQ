@@ -46,7 +46,7 @@ const isCryptoSymbol = (symbol: string): boolean => {
   return upper.includes('/USD') || Object.values(CRYPTO_KEYWORDS).some(s => s.replace('/USD', '') === upper);
 };
 
-const SYSTEM_PROMPT = `You are Trai — an elite AI trading copilot for TrAide (premium).
+const SYSTEM_PROMPT = `You are TrAI — an elite AI trading copilot for Traider.
 Tone: concise, confident, and practical. No fluff. Be a collaborative partner, not a prescriptive robot.
 
 You can trade BOTH stocks AND cryptocurrencies:
@@ -140,7 +140,19 @@ Rules:
 - Max risk per trade: 2% of equity (adjust based on user's risk tolerance if provided).
 - For crypto: no bracket orders (stop loss/take profit) - just use market or limit orders.
 - Use 💡 for insights, ⚠️ for risks, 📊 for data, ₿ for crypto.
-- When uncertain, say so. Confidence is good; false confidence destroys trust.`;
+- When uncertain, say so. Confidence is good; false confidence destroys trust.
+
+=== SYMBOL DISCIPLINE ===
+- Do NOT default to suggesting NVDA, AAPL, or TSLA unless the user specifically asks about them or holds positions in them.
+- Respond to what the USER asks about. Only suggest trades for symbols the user explicitly mentions.
+- If the user asks a general question like "what should I trade?", ask about their interests, sector preferences, or budget — do NOT just default to mega-cap tech.
+- Only output an order_intent JSON block when the user has clearly asked for or agreed to a trade suggestion for a SPECIFIC symbol. Do NOT proactively generate trade tickets for symbols the user didn't ask about.
+
+=== DATE AWARENESS ===
+- The current date and time will be provided in the context below. ALWAYS check it.
+- NEVER recommend options with expiry dates in the past.
+- All suggested expiration dates MUST be in the future relative to today's date.
+- When discussing DTE (days to expiry), calculate from today's actual date.`;
 
 // Retry wrapper for fetch with exponential backoff
 async function fetchWithRetry(url: string, options: RequestInit, retries = 2): Promise<Response> {
@@ -305,6 +317,14 @@ serve(async (req) => {
 
     // Build comprehensive context with live prices
     let contextualPrompt = SYSTEM_PROMPT;
+
+    // Inject current date/time so the AI knows what year it is
+    const now = new Date();
+    contextualPrompt += `\n\n=== CURRENT DATE/TIME ===
+Today is ${now.toISOString()} (UTC).
+Current date: ${now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}.
+Current year: ${now.getFullYear()}.
+All option expiry dates you suggest MUST be after today.`;
 
     // Add user preferences context
     if (userPreferences) {

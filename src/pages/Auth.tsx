@@ -71,7 +71,7 @@ export const Auth = () => {
               <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
                 <Sparkles className="h-6 w-6 text-white" />
               </div>
-              <span className="text-2xl font-bold text-white">Trai</span>
+              <span className="text-2xl font-bold text-white">TrAI</span>
             </div>
             <h1 className="text-4xl font-bold text-white mb-4">
               The Future of Personal Finance
@@ -97,7 +97,7 @@ export const Auth = () => {
               </div>
               <div>
                 <h3 className="font-semibold text-white">AI Trading Assistant</h3>
-                <p className="text-sm text-white/70">Trai helps you analyze and execute trades</p>
+                <p className="text-sm text-white/70">TrAI helps you analyze and execute trades</p>
               </div>
             </div>
             <div className="flex items-start gap-4">
@@ -121,7 +121,7 @@ export const Auth = () => {
             <div className="w-12 h-12 rounded-2xl gradient-purple flex items-center justify-center">
               <Sparkles className="h-6 w-6 text-white" />
             </div>
-            <span className="text-2xl font-bold text-foreground">Trai</span>
+            <span className="text-2xl font-bold text-foreground">TrAI</span>
           </div>
 
           <Tabs defaultValue="signin" className="w-full">
@@ -188,7 +188,7 @@ export const Auth = () => {
                 <CardHeader>
                   <CardTitle>Create an account</CardTitle>
                   <CardDescription>
-                    Get started with Trai today
+                    Get started with TrAI today
                   </CardDescription>
                 </CardHeader>
                 <CardContent>

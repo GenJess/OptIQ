@@ -21,7 +21,8 @@ import {
   History,
   Shield,
   DollarSign,
-  BookOpen
+  BookOpen,
+  Trash2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -137,7 +138,7 @@ const ChatContent = ({
               <div className="w-12 h-12 rounded-2xl gradient-purple glow-primary flex items-center justify-center mb-3">
                 <Sparkles className="h-6 w-6 text-white" />
               </div>
-              <h3 className="font-bold text-sm text-foreground mb-1.5">Hey! I'm Trai</h3>
+              <h3 className="font-bold text-sm text-foreground mb-1.5">Hey! I'm TrAI</h3>
               <p className="text-[11px] text-muted-foreground mb-4 max-w-[240px]">
                 Your AI trading companion. I can analyze markets, suggest trades, and help you make smarter decisions.
               </p>
@@ -221,7 +222,7 @@ const ChatContent = ({
       {/* Preview action */}
       {previewAction && onConfirmPreview && onCancelPreview && (
         <div className="shrink-0 px-3 py-2.5 border-t border-border/30 bg-secondary/30">
-          <p className="text-[10px] text-muted-foreground mb-1.5">I'll ask Trai:</p>
+          <p className="text-[10px] text-muted-foreground mb-1.5">I'll ask TrAI:</p>
           <p className="text-xs font-medium text-foreground mb-2 line-clamp-2">"{previewAction}"</p>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={onCancelPreview} className="text-[10px] h-7 rounded-lg flex-1">Cancel</Button>
@@ -262,7 +263,7 @@ const ChatContent = ({
             ref={chatInputRef}
             value={input}
             onChange={(e) => onInputChange(e.target.value)}
-            placeholder="Ask Trai anything..."
+            placeholder="Ask TrAI anything..."
             inputMode="text"
             enterKeyHint="send"
             autoComplete="off"
@@ -300,6 +301,7 @@ interface TraiAssistantProps {
   isSidebar?: boolean;
   userPreferences?: UserPreferences;
   onUpdatePreferences?: (updates: Partial<UserPreferences>) => void;
+  onClearChat?: () => void;
 }
 
 export const TraiAssistant = ({
@@ -307,7 +309,7 @@ export const TraiAssistant = ({
   currentTab, currentSymbol, orderStatus,
   onSendMessage, onConfirmOrder, onCancelOrder, onNavigate,
   isFullPage = false, isSidebar = false,
-  userPreferences, onUpdatePreferences
+  userPreferences, onUpdatePreferences, onClearChat
 }: TraiAssistantProps) => {
   const [expansionState, setExpansionState] = useState<'collapsed' | 'half' | 'full'>('collapsed');
   const [isMinimized, setIsMinimized] = useState(false);
@@ -431,7 +433,7 @@ export const TraiAssistant = ({
               <Sparkles className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="font-bold text-base text-foreground">Trai</h1>
+              <h1 className="font-bold text-base text-foreground">TrAI</h1>
               <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
                 AI Trading Assistant
@@ -453,8 +455,8 @@ export const TraiAssistant = ({
           <button
             onClick={() => setSidebarOpen(true)}
             className="mt-3 w-9 h-9 rounded-xl gradient-purple flex items-center justify-center hover:scale-105 transition-transform"
-            title="Open Trai"
-            aria-label="Open Trai assistant"
+            title="Open TrAI"
+            aria-label="Open TrAI assistant"
           >
             <Sparkles className="h-4 w-4 text-white" />
           </button>
@@ -472,7 +474,7 @@ export const TraiAssistant = ({
               <Sparkles className="h-4 w-4 text-white" />
             </div>
             <div>
-              <p className="font-bold text-sm text-foreground">Trai</p>
+              <p className="font-bold text-sm text-foreground">TrAI</p>
               <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
                 Live
@@ -481,14 +483,26 @@ export const TraiAssistant = ({
           </div>
           <div className="flex items-center gap-1">
             <OrderStatusBadge pendingOrder={pendingOrder} orderStatus={orderStatus} />
+            {onClearChat && messages.length > 1 && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                onClick={onClearChat}
+                title="Clear chat"
+                aria-label="Clear chat history"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            )}
             {userPreferences && onUpdatePreferences && (
               <Button
                 variant="ghost"
                 size="icon"
                 className={cn("h-7 w-7 text-muted-foreground hover:text-foreground", showPreferences && "text-primary")}
                 onClick={() => setShowPreferences(!showPreferences)}
-                title="Trai Preferences"
-                aria-label="Trai Preferences"
+                title="TrAI Preferences"
+                aria-label="TrAI Preferences"
               >
                 <Settings className="h-4 w-4" />
               </Button>
@@ -498,8 +512,8 @@ export const TraiAssistant = ({
               size="icon"
               className="h-7 w-7 text-muted-foreground hover:text-foreground"
               onClick={() => setSidebarOpen(false)}
-              title="Collapse Trai panel"
-              aria-label="Collapse Trai panel"
+              title="Collapse TrAI panel"
+              aria-label="Collapse TrAI panel"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
@@ -538,7 +552,7 @@ export const TraiAssistant = ({
         <button
           onClick={() => setIsMinimized(false)}
           className="fixed bottom-4 right-4 z-50 w-12 h-12 rounded-xl gradient-purple glow-primary flex items-center justify-center shadow-xl hover:scale-105 transition-transform"
-          aria-label="Open Trai assistant"
+          aria-label="Open TrAI assistant"
         >
           <Sparkles className="h-5 w-5 text-white" />
           {pendingOrder && (
@@ -562,7 +576,7 @@ export const TraiAssistant = ({
                   <Sparkles className="h-4 w-4 text-white" />
                 </div>
                 <div>
-                  <p className="font-semibold text-xs text-foreground">Trai</p>
+                  <p className="font-semibold text-xs text-foreground">TrAI</p>
                   <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                     <span className="h-1 w-1 rounded-full bg-success animate-pulse" />
                     Live
@@ -609,7 +623,7 @@ export const TraiAssistant = ({
 
             <div className="mx-2 mb-2">
               <form onSubmit={(e) => { e.preventDefault(); setExpansionState('full'); }} className="flex gap-2">
-                <Input value="" readOnly onFocus={() => setExpansionState('full')} placeholder="Message Trai..." className="flex-1 h-9 bg-input/50 border-border/50 rounded-xl text-sm cursor-pointer" />
+                <Input value="" readOnly onFocus={() => setExpansionState('full')} placeholder="Message TrAI..." className="flex-1 h-9 bg-input/50 border-border/50 rounded-xl text-sm cursor-pointer" />
                 <Button type="button" size="icon" onClick={() => setExpansionState('full')} className="h-9 w-9 rounded-xl bg-primary hover:bg-primary/90">
                   <Send className="h-4 w-4" />
                 </Button>
@@ -633,7 +647,7 @@ export const TraiAssistant = ({
                 <Sparkles className="h-4 w-4 text-white" />
               </div>
               <div>
-                <p className="font-bold text-sm text-foreground">Trai</p>
+                <p className="font-bold text-sm text-foreground">TrAI</p>
                 <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
                   Live

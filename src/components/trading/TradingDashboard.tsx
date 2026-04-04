@@ -56,7 +56,7 @@ export const TradingDashboard = () => {
     { id: 'portfolio' as TabType, label: 'Portfolio', icon: PieChart },
     { id: 'options' as TabType, label: 'Options', icon: Layers },
     { id: 'history' as TabType, label: 'History', icon: Clock },
-    { id: 'chat' as TabType, label: 'Trai', icon: Sparkles },
+    { id: 'chat' as TabType, label: 'TrAI', icon: Sparkles },
   ];
 
   const handleNavClick = (id: TabType) => {
@@ -102,7 +102,7 @@ export const TradingDashboard = () => {
                 <div className="w-9 h-9 rounded-xl gradient-purple flex items-center justify-center">
                   <TrendingUp className="h-4 w-4 text-white" />
                 </div>
-                <span className="font-bold text-lg text-foreground">TrAide</span>
+                <span className="font-bold text-lg text-foreground">Traider</span>
               </div>
               <button 
                 className="p-2 hover:bg-secondary rounded-lg"
@@ -203,10 +203,10 @@ export const TradingDashboard = () => {
             </button>
             <div>
               <h1 className="text-base font-semibold text-foreground capitalize">
-                {activeTab === 'chat' ? 'Trai AI' : activeTab}
+                {activeTab === 'chat' ? 'TrAI' : activeTab}
               </h1>
               <p className="text-[11px] text-muted-foreground hidden sm:block">
-                {activeTab === 'dashboard' && 'Welcome back to TrAide'}
+                {activeTab === 'dashboard' && 'Welcome back to Traider'}
                 {activeTab === 'watchlist' && 'Real-time market quotes'}
                 {activeTab === 'portfolio' && 'Your positions and holdings'}
                 {activeTab === 'options' && 'Draw your price predictions'}

@@ -86,19 +86,60 @@ export const useTradingState = () => {
       return DEFAULT_USER_PREFERENCES;
     }
   });
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: generateId(),
-      role: 'assistant',
-      content: "Hey! I'm Trai, your AI trading companion. I can help you trade both stocks AND crypto — just ask about AAPL, TSLA, Bitcoin, Ethereum, or any other asset. I'll fetch real-time prices and help you build smart orders.\n\n💡 I adapt to your style — tell me your risk tolerance or budget, and I'll tailor my suggestions. Try asking:\n- \"What's the safest way to play NVDA earnings?\"\n- \"Show me bullish options under $200\"\n- \"Review my recent trades\"",
-      timestamp: new Date(),
-    },
-  ]);
+  const GREETING_MESSAGE: ChatMessage = {
+    id: 'trai-greeting',
+    role: 'assistant',
+    content: "Hey! I'm TrAI, your AI trading copilot. Ask me about any stock, crypto, or options play — I'll fetch real-time prices and help you build smart trades.\n\nTry asking:\n- \"Analyze INTC for me\"\n- \"Show me bullish options under $200\"\n- \"Review my recent trades\"\n- \"What's the safest way to play earnings?\"",
+    timestamp: new Date(),
+  };
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const saved = localStorage.getItem('trai_chat_history');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((m: any) => ({ ...m, timestamp: new Date(m.timestamp) }));
+        }
+      }
+    } catch { /* ignore corrupt data */ }
+    return [GREETING_MESSAGE];
+  });
   const [pendingOrder, setPendingOrder] = useState<OrderIntent | null>(null);
   const [orderStatus, setOrderStatus] = useState<'pending' | 'submitting' | 'confirmed' | 'failed' | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [quickTradeEnabled, setQuickTradeEnabled] = useState(false);
   const conversationHistory = useRef<Array<{ role: string; content: string }>>([]);
+
+  // Restore conversationHistory ref from persisted messages on mount
+  useEffect(() => {
+    if (messages.length > 1) {
+      conversationHistory.current = messages
+        .filter(m => m.content && (m.role === 'user' || m.role === 'assistant'))
+        .slice(-50) // Keep last 50 messages for context window
+        .map(m => ({ role: m.role, content: m.content }));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only on mount
+
+  // Persist messages to localStorage whenever they change
+  useEffect(() => {
+    try {
+      // Cap at 100 messages to prevent localStorage overflow
+      const toSave = messages.slice(-100);
+      localStorage.setItem('trai_chat_history', JSON.stringify(toSave));
+    } catch { /* localStorage full, ignore */ }
+  }, [messages]);
+
+  // Clear chat and reset conversation
+  const clearChat = useCallback(() => {
+    const freshGreeting = { ...GREETING_MESSAGE, id: generateId(), timestamp: new Date() };
+    setMessages([freshGreeting]);
+    conversationHistory.current = [];
+    setPendingOrder(null);
+    setOrderStatus(null);
+    localStorage.removeItem('trai_chat_history');
+  }, []);
 
   // Persist user preferences
   const updateUserPreferences = useCallback((updates: Partial<UserPreferences>) => {
@@ -779,6 +820,7 @@ export const useTradingState = () => {
     userPreferences,
     updateUserPreferences,
     tradeHistorySummary,
+    clearChat,
     sendMessage,
     confirmOrder,
     cancelOrder,

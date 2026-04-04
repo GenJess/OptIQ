@@ -66,7 +66,7 @@ export const ChatPanel = ({
             <Sparkles className="h-5 w-5 text-white" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-gradient-purple-gold">Trai</h2>
+            <h2 className="text-xl font-bold text-gradient-purple-gold">TrAI</h2>
             <p className="text-xs text-muted-foreground">Your AI trading companion • Live market data</p>
           </div>
         </div>
@@ -146,7 +146,7 @@ export const ChatPanel = ({
       {/* Quick Action Preview */}
       {previewAction && (
         <div className="px-5 py-3 border-t border-border/30 bg-secondary/30">
-          <p className="text-xs text-muted-foreground mb-2">I'll ask Trai:</p>
+          <p className="text-xs text-muted-foreground mb-2">I'll ask TrAI:</p>
           <p className="text-sm font-medium text-foreground mb-3">"{previewAction}"</p>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => setPreviewAction(null)} className="text-xs rounded-xl">

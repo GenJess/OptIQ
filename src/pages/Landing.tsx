@@ -19,7 +19,7 @@ const Landing = () => {
             <div className="w-9 h-9 rounded-xl gradient-purple flex items-center justify-center">
               <Sparkles className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="text-xl font-bold tracking-tight">TrAide</span>
+            <span className="text-xl font-bold tracking-tight">Traider</span>
           </div>
           <div className="flex items-center gap-3">
             <Button variant="ghost" onClick={() => navigate('/auth')} className="h-10 px-5">
@@ -56,7 +56,7 @@ const Landing = () => {
               </h1>
 
               <p className="text-base sm:text-lg lg:text-xl text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed">
-                <strong className="text-foreground">Trai</strong> isn't just another tool — it's your AI trading companion 
+                <strong className="text-foreground">TrAI</strong> isn't just another tool — it's your AI trading companion 
                 that thinks with you, learns with you, and executes with precision. 
                 Real-time data. Intuitive options. Zero noise.
               </p>
@@ -97,7 +97,7 @@ const Landing = () => {
               <div className="relative rounded-2xl overflow-hidden border border-border/40 shadow-2xl">
                 <img
                   src={heroImage}
-                  alt="TrAide trading dashboard with AI-powered analytics"
+                  alt="Traider trading dashboard with AI-powered analytics"
                   className="w-full h-auto object-cover"
                   loading="eager"
                 />
@@ -141,8 +141,8 @@ const Landing = () => {
             {[
               {
                 icon: Sparkles,
-                title: 'Trai AI Assistant',
-                desc: 'Not a chatbot — a trading companion. Trai understands market context, analyzes your portfolio in real-time, and turns conversations into executable trades. Ask anything, get answers that matter.',
+                title: 'TrAI Assistant',
+                desc: 'Not a chatbot — a trading companion. TrAI understands market context, analyzes your portfolio in real-time, and turns conversations into executable trades. Ask anything, get answers that matter.',
                 image: featureAi,
                 accent: 'primary',
               },
@@ -196,12 +196,12 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Why TrAide - Differentiator */}
+      {/* Why Traider - Differentiator */}
       <section className="py-20 sm:py-28 px-4 relative">
         <div className="absolute inset-0 bg-gradient-radial pointer-events-none" />
         <div className="relative max-w-5xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4">Why TrAide Is Different</h2>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4">Why Traider Is Different</h2>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
               Most platforms give you data. We give you an edge.
             </p>
@@ -212,12 +212,12 @@ const Landing = () => {
               {
                 icon: Brain,
                 title: 'AI That Understands You',
-                desc: 'Trai learns your style, your risk tolerance, your portfolio. Every conversation makes it smarter.',
+                desc: 'TrAI learns your style, your risk tolerance, your portfolio. Every conversation makes it smarter.',
               },
               {
                 icon: Zap,
                 title: 'Instant Execution',
-                desc: 'From idea to trade in seconds. Talk to Trai, confirm with one click, done. No forms, no friction.',
+                desc: 'From idea to trade in seconds. Talk to TrAI, confirm with one click, done. No forms, no friction.',
               },
               {
                 icon: Shield,
@@ -262,7 +262,7 @@ const Landing = () => {
             {[
               { step: '01', title: 'Create Account', desc: 'Sign up with your email. Free, instant, no credit card.' },
               { step: '02', title: 'Connect Alpaca', desc: 'Paste your API keys. We encrypt them instantly. Paper or live.' },
-              { step: '03', title: 'Trade with Trai', desc: 'Chat with your AI, execute trades, manage your portfolio.' },
+              { step: '03', title: 'Trade with TrAI', desc: 'Chat with your AI, execute trades, manage your portfolio.' },
             ].map((s, i) => (
               <div key={s.step} className="relative text-center">
                 {i < 2 && (
@@ -287,7 +287,7 @@ const Landing = () => {
             <h2 className="text-3xl sm:text-4xl font-bold mb-4">Ready to Trade Different?</h2>
             <p className="text-muted-foreground text-lg mb-8 max-w-lg mx-auto">
               Stop scrolling through noise. Start trading with conviction. 
-              TrAide is where AI meets action.
+              Traider is where AI meets action.
             </p>
             <Button
               size="lg"
@@ -315,9 +315,9 @@ const Landing = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
-            <span className="font-semibold text-foreground">TrAide</span>
+            <span className="font-semibold text-foreground">Traider</span>
           </div>
-          <p>© {new Date().getFullYear()} TrAide. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Traider. All rights reserved.</p>
         </div>
       </footer>
     </div>

@@ -25,8 +25,8 @@ const Index = () => {
         </div>
       }>
         <Helmet>
-          <title>TrAide - AI-Powered Trading Platform</title>
-          <meta name="description" content="Trade smarter with Trai AI. Real-time market data, intuitive options trading, and intelligent portfolio management." />
+          <title>Traider - AI-Powered Trading Platform</title>
+          <meta name="description" content="Trade smarter with TrAI. Real-time market data, intuitive options trading, and intelligent portfolio management." />
         </Helmet>
         <Landing />
       </Suspense>
@@ -36,7 +36,7 @@ const Index = () => {
   return (
     <>
       <Helmet>
-        <title>TrAide - Dashboard</title>
+        <title>Traider - Dashboard</title>
         <meta name="description" content="Your AI-powered trading dashboard." />
       </Helmet>
       <AppShell />

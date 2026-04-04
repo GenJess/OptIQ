@@ -149,7 +149,7 @@ export const OptionsInsights = ({ ticker, currentPrice, drawnPath, selectedContr
       <div className="p-4 border-b border-border/40 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
-          <h3 className="font-semibold text-foreground">Trai Insights</h3>
+          <h3 className="font-semibold text-foreground">TrAI Insights</h3>
         </div>
         <Badge variant="outline" className="bg-success/10 text-success border-success/30 text-xs">
           REAL-TIME
@@ -319,10 +319,10 @@ export const OptionsInsights = ({ ticker, currentPrice, drawnPath, selectedContr
           </div>
         )}
 
-        {/* Ask Trai for deeper analysis */}
+        {/* Ask TrAI for deeper analysis */}
         <button className="flex items-center gap-2 text-primary text-sm hover:underline w-full justify-center py-2 rounded-lg hover:bg-primary/5 transition-colors">
           <Sparkles className="h-4 w-4" />
-          <span>Ask Trai for deeper analysis</span>
+          <span>Ask TrAI for deeper analysis</span>
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>

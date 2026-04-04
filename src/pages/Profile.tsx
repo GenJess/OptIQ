@@ -120,7 +120,7 @@ export const Profile = () => {
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             )}
-            <h1 className="text-xl font-bold">{isOnboarding ? 'Welcome to TrAide' : 'Settings'}</h1>
+            <h1 className="text-xl font-bold">{isOnboarding ? 'Welcome to Traider' : 'Settings'}</h1>
           </div>
           <Button variant="outline" onClick={handleSignOut}>
             Sign Out
@@ -134,7 +134,7 @@ export const Profile = () => {
           <div className="glass-card rounded-2xl p-6 border-primary/30">
             <h2 className="text-lg font-bold mb-2">Let's get you set up 🚀</h2>
             <p className="text-sm text-muted-foreground mb-5">
-              Connect your Alpaca brokerage account to start trading with Trai.
+              Connect your Alpaca brokerage account to start trading with TrAI.
             </p>
             {/* Step Indicators */}
             <div className="flex items-center gap-3">
@@ -175,7 +175,7 @@ export const Profile = () => {
             </div>
             <h2 className="text-2xl font-bold mb-2">You're All Set!</h2>
             <p className="text-muted-foreground mb-6">
-              Your Alpaca account is connected. Trai is ready to help you trade.
+              Your Alpaca account is connected. TrAI is ready to help you trade.
             </p>
             <Button size="lg" onClick={() => navigate('/')} className="glow-primary">
               Go to Dashboard

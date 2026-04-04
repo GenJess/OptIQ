@@ -70,7 +70,7 @@ export const TraiGreeting = ({ portfolio, positions, onAskTrai, onNavigateToChat
           <Sparkles className="h-3.5 w-3.5 text-white" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-xs font-bold text-foreground truncate">Trai Insights</h2>
+          <h2 className="text-xs font-bold text-foreground truncate">TrAI Insights</h2>
           <p className="text-[10px] text-muted-foreground">AI-powered overview</p>
         </div>
       </div>
@@ -94,7 +94,7 @@ export const TraiGreeting = ({ portfolio, positions, onAskTrai, onNavigateToChat
       <div className="p-2.5 flex-1 flex flex-col justify-end">
         {previewAction ? (
           <div className="rounded-lg bg-secondary/50 p-2.5 space-y-2">
-            <p className="text-[10px] text-muted-foreground">Ask Trai:</p>
+            <p className="text-[10px] text-muted-foreground">Ask TrAI:</p>
             <p className="text-xs font-medium text-foreground">"{previewAction}"</p>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setPreviewAction(null)} className="flex-1 text-[10px] h-7 rounded-lg">

@@ -36,7 +36,7 @@ const navItems = [
   { id: 'portfolio' as TabType, label: 'Portfolio', icon: PieChart },
   { id: 'options' as TabType, label: 'Options', icon: Layers },
   { id: 'history' as TabType, label: 'History', icon: Clock },
-  { id: 'chat' as TabType, label: 'Trai', icon: Sparkles },
+  { id: 'chat' as TabType, label: 'TrAI', icon: Sparkles },
 ];
 
 export const CollapsibleSidebar = ({ 
@@ -104,7 +104,7 @@ export const CollapsibleSidebar = ({
           <TrendingUp className="h-4 w-4 text-white" />
         </div>
         {!isCollapsed && (
-          <span className="font-bold text-sm text-foreground truncate">TrAide</span>
+          <span className="font-bold text-sm text-foreground truncate">Traider</span>
         )}
       </div>
 

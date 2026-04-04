@@ -19,12 +19,12 @@ interface TopBarProps {
 }
 
 const tabLabels: Record<TabType, { title: string; subtitle: string }> = {
-  dashboard: { title: 'Dashboard', subtitle: 'Welcome back to TrAide' },
+  dashboard: { title: 'Dashboard', subtitle: 'Welcome back to Traider' },
   watchlist: { title: 'Watchlist', subtitle: 'Real-time market quotes' },
   portfolio: { title: 'Portfolio', subtitle: 'Your positions and holdings' },
   options: { title: 'Options', subtitle: 'Draw your price predictions' },
   history: { title: 'History', subtitle: 'Your trading activity' },
-  chat: { title: 'Trai AI', subtitle: 'Your AI trading companion' },
+  chat: { title: 'TrAI', subtitle: 'Your AI trading companion' },
   floor: { title: 'The Floor', subtitle: 'Market screener' },
 };
 

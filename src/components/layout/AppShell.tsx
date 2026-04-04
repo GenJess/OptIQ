@@ -38,6 +38,7 @@ export const AppShell = () => {
     isLoadingActivities,
     userPreferences,
     updateUserPreferences,
+    clearChat,
     sendMessage,
     confirmOrder,
     cancelOrder,
@@ -186,6 +187,7 @@ export const AppShell = () => {
               isFullPage={true}
               userPreferences={userPreferences}
               onUpdatePreferences={updateUserPreferences}
+              onClearChat={clearChat}
             />
           )}
         </main>

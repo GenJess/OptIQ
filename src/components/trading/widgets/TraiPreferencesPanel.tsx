@@ -59,7 +59,7 @@ export const TraiPreferencesPanel = ({ preferences, onUpdate, onClose }: TraiPre
       <div className="flex items-center justify-between p-3 border-b border-border/30 bg-gradient-to-r from-primary/5 to-transparent">
         <div className="flex items-center gap-2">
           <Settings className="h-4 w-4 text-primary" />
-          <h3 className="font-semibold text-sm text-foreground">Trai Preferences</h3>
+          <h3 className="font-semibold text-sm text-foreground">TrAI Preferences</h3>
         </div>
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
           <X className="h-3.5 w-3.5" />
@@ -209,7 +209,7 @@ export const TraiPreferencesPanel = ({ preferences, onUpdate, onClose }: TraiPre
                   <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { onUpdate({ maxBudgetPerTrade: undefined }); setBudgetInput(''); }}>Clear</Button>
                 )}
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1.5">Trai will prioritize trades within this budget</p>
+              <p className="text-[10px] text-muted-foreground mt-1.5">TrAI will prioritize trades within this budget</p>
             </div>
           )}
         </div>

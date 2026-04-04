@@ -35,6 +35,7 @@ export const TradeTicketDrawer = ({
   const [orderType, setOrderType] = useState<'market' | 'limit'>('market');
   const [limitPrice, setLimitPrice] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const currentPrice = stock?.price || 0;
   const bidPrice = stock?.bidPrice || currentPrice * 0.999;
@@ -44,8 +45,9 @@ export const TradeTicketDrawer = ({
 
   const handleSubmit = async () => {
     if (qty <= 0) return;
-    
+
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
       const order: OrderIntent = {
         symbol,
@@ -54,14 +56,17 @@ export const TradeTicketDrawer = ({
         type: orderType,
         limitPrice: orderType === 'limit' ? parseFloat(limitPrice) : undefined,
       };
-      
+
       await onSubmit(order, quickTradeEnabled);
       onClose();
       setQuantity('1');
       setLimitPrice('');
       setOrderType('market');
-    } catch (err) {
+      setSubmitError(null);
+    } catch (err: any) {
       console.error('Order submission error:', err);
+      const msg = err?.message || 'Order failed. Check your API keys in Settings.';
+      setSubmitError(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -221,13 +226,18 @@ export const TradeTicketDrawer = ({
         </div>
 
         <DrawerFooter className="pt-2">
+          {submitError && (
+            <div className="mb-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20">
+              <p className="text-xs text-destructive">{submitError}</p>
+            </div>
+          )}
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting || qty <= 0}
             className={cn(
               "w-full h-12 text-base font-semibold rounded-xl",
-              isBuy 
-                ? "bg-success hover:bg-success/90 text-success-foreground" 
+              isBuy
+                ? "bg-success hover:bg-success/90 text-success-foreground"
                 : "bg-destructive hover:bg-destructive/90 text-destructive-foreground"
             )}
           >
